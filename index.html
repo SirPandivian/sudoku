@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudoku & Killer Sudoku</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#22223b;--mut:#7a7a8c;--line:#c9c6d6;--thick:#22223b;--acc:#5b5bd6;--accbg:#e4e4fb;--pr:#f0effa;--sm:#d6d6f7;--bad:#d62839;--badbg:#fde4e7;--cage:#c07a2c;--ok:#1f9d63}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14141d;--card:#1e1e2b;--ink:#ecebf5;--mut:#9494a8;--line:#3a3a4f;--thick:#b9b8d6;--acc:#8c8cff;--accbg:#34345c;--pr:#25253a;--sm:#33335a;--bad:#ff6b7a;--badbg:#4a2230;--cage:#e0a050;--ok:#4cd99a}}
+:root[data-theme="dark"]{--bg:#14141d;--card:#1e1e2b;--ink:#ecebf5;--mut:#9494a8;--line:#3a3a4f;--thick:#b9b8d6;--acc:#8c8cff;--accbg:#34345c;--pr:#25253a;--sm:#33335a;--bad:#ff6b7a;--badbg:#4a2230;--cage:#e0a050;--ok:#4cd99a}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px 10px 30px;user-select:none}
+h1{margin:4px 0 10px;font-size:22px;letter-spacing:.5px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;align-items:center}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--ink);padding:7px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}
+button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer}
+button.b:hover{border-color:var(--acc)}button.b.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.info{display:flex;gap:18px;color:var(--mut);font-size:14px;margin-bottom:8px}
+.wrap{width:min(94vw,520px);position:relative}
+.board{container-type:inline-size;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));aspect-ratio:1;border:2px solid var(--thick);background:var(--card);border-radius:6px;overflow:hidden;position:relative}
+.c{position:relative;border:.5px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:5.6cqw;color:var(--acc);min-width:0;min-height:0}
+.c.br{border-right:2px solid var(--thick)}.c.bb{border-bottom:2px solid var(--thick)}
+.c.g{color:var(--ink);font-weight:700}.c.pr{background:var(--pr)}.c.sm{background:var(--sm)}
+.c.sel{background:var(--accbg);box-shadow:inset 0 0 0 2px var(--acc)}
+.c.bad{color:var(--bad);background:var(--badbg)}.c.hn{color:var(--ok)}
+.n{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:1.9cqw;color:var(--mut);text-align:center;align-items:center;padding:1px}
+.cg{position:absolute;inset:2.5px;border:0 dashed var(--cage);pointer-events:none}
+.sum{position:absolute;top:1px;left:3px;font-size:1.9cqw;color:var(--cage);font-weight:700;background:var(--card);padding:0 2px;line-height:1.1;z-index:2}
+.c.sel .sum,.c.sm .sum,.c.pr .sum{background:transparent}
+.c.wv{animation:wv .7s ease both}
+@keyframes wv{0%{transform:scale(1)}40%{transform:scale(1.25);background:var(--ok);color:#fff;z-index:3}100%{transform:scale(1)}}
+.c.cgw{animation:cgw 1s ease both}
+@keyframes cgw{0%,100%{box-shadow:none}30%{box-shadow:inset 0 0 0 4px var(--cage),0 0 14px var(--cage);background:var(--cage);color:#fff}}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fl{position:absolute;color:var(--cage);font-weight:800;font-size:5cqw;animation:fl 1.2s ease-out forwards;text-shadow:0 0 8px var(--card)}
+@keyframes fl{from{transform:translateY(0);opacity:1}to{transform:translateY(-40px);opacity:0}}
+.p{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:50;animation:fy .9s ease-out forwards}
+@keyframes fy{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:12px}
+.pad button{aspect-ratio:.8;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:600 20px system-ui;cursor:pointer;position:relative}
+.pad button small{position:absolute;bottom:2px;right:5px;font-size:10px;color:var(--mut);font-weight:400}
+.pad button:disabled{opacity:.3}.pad button.done{animation:wv .8s}
+.tools{display:flex;gap:8px;margin-top:10px;justify-content:center;flex-wrap:wrap}
+.ov{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:6px;z-index:10;padding:16px}
+.ov.on{display:flex}.ov h2{margin:0 0 6px}
+.hint{color:var(--mut);font-size:12px;margin-top:10px;text-align:center}
+</style></head><body>
+<h1>🧩 Sudoku</h1>
+<div class="bar">
+ <div class="seg" id="mode"><button data-m="classic" class="on">Classic</button><button data-m="killer">Killer</button></div>
+ <div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Medium</button><button data-d="2">Hard</button><button data-d="3">Expert</button><button data-d="4">Master</button><button data-d="5">Extreme</button></div>
+ <button class="b" id="new">New game</button>
+</div>
+<div class="info"><span id="tm">0:00</span><span id="ms">Mistakes: 0</span><span id="hs">Hints: 0</span></div>
+<div class="wrap"><div class="board" id="board"></div><div id="fx"></div>
+ <div class="ov" id="ov"><h2 id="ovh">Generating…</h2><div id="ovp"></div><button class="b" id="again" style="margin-top:12px;display:none">Play again</button></div></div>
+<div class="pad" id="pad"></div>
+<div class="tools"><button class="b" id="notes">✏️ Notes: off</button><button class="b" id="erase">⌫ Erase</button><button class="b" id="hint">💡 Hint</button></div>
+<div class="hint">Keys: 1–9 enter · N notes · Backspace erase · H hint · arrows move. Killer: dashed cages must add up to the small number, no repeats in a cage.</div>
+<script>
+const $=s=>document.querySelector(s),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const PE=[],NB=[];
+for(let i=0;i<81;i++){const r=i/9|0,c=i%9,s=new Set();for(let k=0;k<9;k++){s.add(r*9+k);s.add(k*9+c)}
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++)s.add(((r/3|0)*3+a)*9+(c/3|0)*3+b);s.delete(i);PE.push([...s]);
+ NB.push([r>0&&i-9,r<8&&i+9,c>0&&i-1,c<8&&i+1].filter(x=>x!==false))}
+function solve(g,cage,cages,limit,cap,rand){g=g.slice();const sols=[];let n=0,over=false;
+ const ok=(i,v)=>{for(const p of PE[i])if(g[p]===v)return false;
+  if(cage){const c=cages[cage[i]];let s=v,r=0;for(const p of c.cells){if(p===i)continue;if(g[p]){if(g[p]===v)return false;s+=g[p]}else r++}
+   return r?(s+r*(r+1)/2<=c.sum&&s+r*(19-r)/2>=c.sum):s===c.sum}return true};
+ (function rec(){if(sols.length>=limit||over)return;if(++n>cap){over=true;return}
+  let bi=-1,bc=[],bn=10;
+  for(let i=0;i<81;i++)if(!g[i]){const cs=[];for(let v=1;v<10;v++)if(ok(i,v))cs.push(v);if(cs.length<bn){bn=cs.length;bi=i;bc=cs;if(bn<2)break}}
+  if(bi<0){sols.push(g.slice());return}
+  if(rand)shuf(bc);
+  for(const v of bc){g[bi]=v;rec();if(sols.length>=limit||over)break}g[bi]=0})();
+ return{sols,over,n}}
+const UN=[];for(let k=0;k<9;k++){const r=[],c=[],b=[];for(let j=0;j<9;j++){r.push(k*9+j);c.push(j*9+k);b.push(((k/3|0)*3+(j/3|0))*9+(k%3)*3+j%3)}UN.push(r,c,b)}
+function rest(g){g=g.slice();const cm=i=>{let m=1022;for(const p of PE[i])if(g[p])m&=~(1<<g[p]);return m};
+ for(let ch=1;ch;){ch=0;for(let i=0;i<81;i++)if(!g[i]){const m=cm(i);if(m&&!(m&(m-1))){g[i]=31-Math.clz32(m);ch=1}}
+  for(const u of UN)for(let d=1;d<10;d++){if(u.some(p=>g[p]===d))continue;const s=u.filter(p=>!g[p]&&(cm(p)>>d&1));if(s.length===1){g[s[0]]=d;ch=1}}}
+ return g.filter(x=>!x).length}
+function genClassic(d){const need=[0,0,0,1,8,16][d],t0=Date.now();let best,br=-1;for(let k=0;k<12;k++){const p=genClassic0(d),r=need?rest(p.g):0;if(r>br){br=r;best=p}if(r>=need||Date.now()-t0>8000)break}return best}
+function genClassic0(d){const sol=solve(Array(81).fill(0),0,0,1,1e5,true).sols[0],g=sol.slice(),target=[40,34,29,24,23,17][d];let clues=81;
+ for(const i of shuf([...Array(81).keys()])){if(clues<=target)break;const t=g[i];g[i]=0;const r=solve(g,0,0,2,4000);if(r.sols.length===1&&!r.over)clues--;else g[i]=t}
+ return{sol,g,cage:null,cages:null}}
+function killerTry(d,R){const sol=solve(Array(81).fill(0),0,0,1,1e5,true).sols[0],W=[[2,5,4,1,0,0],[1,4,5,2,0,0],[0,3,5,3,1,0],[0,2,4,4,1,0],[0,1,3,5,2,0],[0,1,2,5,3,1]][d],cage=Array(81).fill(-1),cages=[];
+ for(const s of shuf([...Array(81).keys()])){if(cage[s]>=0)continue;const id=cages.length,cells=[s];cage[s]=id;let t=1,rw=Math.random()*W.reduce((a,b)=>a+b);for(let q=0;q<6;q++){if((rw-=W[q])<0){t=q+1;break}}
+  while(cells.length<t){const o=[];for(const x of cells)for(const y of NB[x])if(cage[y]<0&&!cells.some(z=>sol[z]===sol[y]))o.push(y);if(!o.length)break;const y=o[Math.random()*o.length|0];cage[y]=id;cells.push(y)}
+  cells.sort((a,b)=>a-b);cages.push({cells,sum:cells.reduce((a,x)=>a+sol[x],0)})}
+ const g=Array(81).fill(0),split=i=>{const o=cages[cage[i]];if(o.cells.length<2)return;o.cells=o.cells.filter(x=>x!==i);o.sum-=sol[i];cage[i]=cages.length;cages.push({cells:[i],sum:sol[i]})};
+ let r;for(let k=0;;k++){r=solve(g,cage,cages,2,8000);if(r.sols.length===1&&!r.over)break;if(k>=R)return null;
+  let pick=-1;if(r.sols.length>1){const df=[];for(let i=0;i<81;i++)if(cages[cage[i]].cells.length>1&&r.sols[0][i]!==r.sols[1][i])df.push(i);if(df.length)pick=df[Math.random()*df.length|0]}
+  if(pick<0){const e=[];for(let i=0;i<81;i++)if(cages[cage[i]].cells.length>1)e.push(i);if(!e.length)return null;pick=e[Math.random()*e.length|0]}split(pick)}
+ return{sol,g,cage,cages,n:r.n,s:cages.filter(c=>c.cells.length===1).length}}
+function genKiller(d){const R=[60,40,20,10,6,3][d],maxS=[99,99,14,6,3,1][d],minN=[0,0,150,400,1200,3000][d],t0=Date.now();let best=null,bs=-1e9;
+ for(;;){const t=Date.now()-t0,p=killerTry(d,t>9000?150:R);if(!p)continue;if(d<2||(p.n>=minN&&p.s<=maxS))return p;const sc=p.n-200*p.s;if(sc>bs){bs=sc;best=p}if(best&&t>9000)return best}}
+function genKillerOld(d){const sol=solve(Array(81).fill(0),0,0,1,1e5,true).sols[0],W=[[3,5,3,1,0,0],[1,4,4,2,0,0],[0,3,4,3,1,0],[0,1,3,4,2,0],[0,0,2,4,3,1],[0,0,1,3,4,2]][d],cage=Array(81).fill(-1),cages=[];
+ for(const s of shuf([...Array(81).keys()])){if(cage[s]>=0)continue;const id=cages.length,cells=[s];cage[s]=id;let t=1,rw=Math.random()*W.reduce((a,b)=>a+b);for(let q=0;q<6;q++){if((rw-=W[q])<0){t=q+1;break}}
+  while(cells.length<t){const o=[];for(const x of cells)for(const y of NB[x])if(cage[y]<0&&!cells.some(z=>sol[z]===sol[y]))o.push(y);if(!o.length)break;const y=o[Math.random()*o.length|0];cage[y]=id;cells.push(y)}
+  cells.sort((a,b)=>a-b);cages.push({cells,sum:cells.reduce((a,x)=>a+sol[x],0)})}
+ const g=Array(81).fill(0),split=i=>{const o=cages[cage[i]];if(o.cells.length<2)return;o.cells=o.cells.filter(x=>x!==i);o.sum-=sol[i];cage[i]=cages.length;cages.push({cells:[i],sum:sol[i]})};for(const i of shuf([...Array(81).keys()]).slice(0,[6,3,0,0,0,0][d]))split(i);
+ for(let k=0;k<150;k++){const r=solve(g,cage,cages,2,6000);if(r.sols.length===1&&!r.over)break;
+  let pick=-1;if(r.sols.length>1){const df=[];for(let i=0;i<81;i++)if(cages[cage[i]].cells.length>1&&r.sols[0][i]!==r.sols[1][i])df.push(i);pick=df[Math.random()*df.length|0]}
+  if(pick<0){const e=[];for(let i=0;i<81;i++)if(cages[cage[i]].cells.length>1)e.push(i);if(!e.length)break;pick=e[Math.random()*e.length|0]}split(pick)}
+ return{sol,g,cage,cages}}
+let S,mode='classic',diff=1,notesOn=false,timer,secs=0;
+function newGame(){$('#ovh').textContent='Generating…';$('#ovp').textContent='';$('#again').style.display='none';$('#ov').classList.add('on');clearInterval(timer);
+ setTimeout(()=>{const p=mode==='killer'?genKiller(diff):genClassic(diff);
+  S={...p,v:p.g.slice(),given:p.g.map(x=>!!x),notes:Array(81).fill(0),hinted:Array(81).fill(0),sel:-1,mist:0,hints:0,over:false};
+  secs=0;timer=setInterval(()=>{secs++;$('#tm').textContent=fmt(secs)},1000);$('#ov').classList.remove('on');render();stats()},40)}
+const fmt=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
+function stats(){$('#tm').textContent=fmt(secs);$('#ms').textContent='Mistakes: '+S.mist;$('#hs').textContent='Hints: '+S.hints}
+function render(){let h='';const sel=S.sel,sv=sel>=0?S.v[sel]:0;
+ for(let i=0;i<81;i++){const r=i/9|0,c=i%9;let cl='c';
+  if(c%3==2&&c<8)cl+=' br';if(r%3==2&&r<8)cl+=' bb';if(S.given[i])cl+=' g';
+  if(i===sel)cl+=' sel';else if(sel>=0&&PE[sel].includes(i))cl+=' pr';
+  if(sv&&S.v[i]===sv&&i!==sel)cl+=' sm';if(S.v[i]&&!S.given[i]&&S.v[i]!==S.sol[i])cl+=' bad';if(S.hinted[i])cl+=' hn';
+  h+=`<div class="${cl}" data-i="${i}">`;
+  if(S.cage){const k=S.cage[i],d=j=>S.cage[j]!==k,t=r>0?d(i-9):1,rt=c<8?d(i+1):1,b=r<8?d(i+9):1,l=c>0?d(i-1):1;
+   h+=`<i class="cg" style="border-width:${+t}px ${+rt}px ${+b}px ${+l}px"></i>`;if(S.cages[k].cells[0]===i)h+=`<span class="sum">${S.cages[k].sum}</span>`}
+  if(S.v[i])h+=S.v[i];else if(S.notes[i]){h+='<div class="n">';for(let d=1;d<10;d++)h+=`<span>${S.notes[i]>>d-1&1?d:''}</span>`;h+='</div>'}
+  h+='</div>'}
+ $('#board').innerHTML=h;
+ let p='';for(let d=1;d<10;d++){const n=S.v.filter((x,i)=>x===d&&S.sol[i]===d).length;p+=`<button data-d="${d}" ${n>=9?'disabled':''}>${d}</button>`}$('#pad').innerHTML=p}
+const cell=i=>$('#board').children[i];
+function burst(x,y,n,cols){for(let k=0;k<n;k++){const e=document.createElement('div');e.className='p';e.style.cssText=`left:${x}px;top:${y}px;background:${cols[k%cols.length]};--dx:${(Math.random()-.5)*300}px;--dy:${(Math.random()-.8)*300}px`;document.body.appendChild(e);setTimeout(()=>e.remove(),950)}}
+function wave(idx,cls){idx.forEach((i,k)=>{const e=cell(i);e.style.animationDelay=k*55+'ms';e.classList.add(cls);setTimeout(()=>{e.classList.remove(cls);e.style.animationDelay=''},1500)})}
+function done(i,d){const r=i/9|0,c=i%9,ok=a=>a.every(x=>S.v[x]===S.sol[x]);
+ const row=[...Array(9)].map((_,k)=>r*9+k),col=[...Array(9)].map((_,k)=>k*9+c),bx=[];
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++)bx.push(((r/3|0)*3+a)*9+(c/3|0)*3+b);
+ const cols=['#5b5bd6','#1f9d63','#e0a050','#d62839'];
+ [row,col,bx].forEach(u=>{if(ok(u)){wave(u,'wv');const b=cell(i).getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,14,cols)}});
+ if(S.cage){const cg=S.cages[S.cage[i]];if(cg.cells.length>1&&ok(cg.cells)){wave(cg.cells,'cgw');const f=document.createElement('div');f.className='fl';const first=cg.cells[0];
+   f.style.left=(first%9)*100/9+3+'%';f.style.top=(first/9|0)*100/9+'%';f.textContent='+'+cg.sum;$('#fx').appendChild(f);setTimeout(()=>f.remove(),1200)}}
+ if(S.v.filter((x,j)=>x===d&&S.sol[j]===d).length===9){const b=$('#pad').children[d-1];b.classList.add('done')}}
+function place(i,d,hint){S.v[i]=d;S.notes[i]=0;S.sel=i;
+ if(d!==S.sol[i]){S.mist++;render();stats();return}
+ PE[i].forEach(p=>S.notes[p]&=~(1<<d-1));render();stats();done(i,d);
+ if(S.v.every((x,j)=>x===S.sol[j]))win()}
+function win(){clearInterval(timer);S.over=true;setTimeout(()=>{$('#ovh').textContent='🎉 Solved!';$('#ovp').textContent=`${fmt(secs)} · ${S.mist} mistakes · ${S.hints} hints`;$('#again').style.display='';$('#ov').classList.add('on');
+ for(let k=0;k<6;k++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*.5,30,['#5b5bd6','#1f9d63','#e0a050','#d62839','#f2c94c']),k*250)},900)}
+function input(d){const i=S.sel;if(i<0||S.given[i]||S.over||S.v[i]===S.sol[i])return;
+ if(notesOn){if(S.v[i])return;S.notes[i]^=1<<d-1;render()}else{if(S.v[i]===d)return;place(i,d)}}
+function erase(){const i=S.sel;if(i<0||S.given[i]||S.over||S.v[i]===S.sol[i])return;S.v[i]=0;S.notes[i]=0;render()}
+function hint(){if(S.over)return;let i=S.sel;if(i<0||S.given[i]||S.v[i]===S.sol[i]){let best=10;i=-1;
+  for(let j=0;j<81;j++)if(S.v[j]!==S.sol[j]){const u=new Set(PE[j].map(p=>S.v[p]===S.sol[p]?S.v[p]:0));const n=9-[...u].filter(x=>x).length;if(n<best){best=n;i=j}}}
+ if(i<0)return;S.hints++;S.hinted[i]=1;place(i,S.sol[i])}
+$('#board').onclick=e=>{const c=e.target.closest('.c');if(c){S.sel=+c.dataset.i;render()}};
+$('#pad').onclick=e=>{const b=e.target.closest('button');if(b)input(+b.dataset.d)};
+$('#notes').onclick=()=>{notesOn=!notesOn;$('#notes').classList.toggle('on',notesOn);$('#notes').textContent='✏️ Notes: '+(notesOn?'on':'off')};
+$('#erase').onclick=erase;$('#hint').onclick=hint;$('#new').onclick=newGame;$('#again').onclick=newGame;
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;[...$('#mode').children].forEach(x=>x.classList.toggle('on',x===b));newGame()};
+$('#diff').onclick=e=>{const b=e.target.closest('button');if(!b)return;diff=+b.dataset.d;[...$('#diff').children].forEach(x=>x.classList.toggle('on',x===b));newGame()};
+document.onkeydown=e=>{if(!S)return;const k=e.key;if(/^[1-9]$/.test(k))input(+k);else if(k==='Backspace'||k==='Delete'||k==='0')erase();
+ else if(k==='n'||k==='N')$('#notes').click();else if(k==='h'||k==='H')hint();
+ else if(k.startsWith('Arrow')&&S.sel>=0){e.preventDefault();const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[k],n=S.sel+d;
+  if(n>=0&&n<81&&!(d===1&&S.sel%9===8)&&!(d===-1&&S.sel%9===0)){S.sel=n;render()}}};
+newGame();
+</script></body></html>
